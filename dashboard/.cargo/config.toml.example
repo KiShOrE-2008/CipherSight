@@ -1,0 +1,5 @@
+# Copy to config.toml and set an absolute path on an ext4 (or other Linux)
+# drive. Needed only when the project sits on a drive where setcap does not
+# work (NTFS/exFAT, or any mount with nosuid). Cargo does not expand ~ here.
+[build]
+target-dir = "/home/YOUR_USER/.cache/ciphersight-target"

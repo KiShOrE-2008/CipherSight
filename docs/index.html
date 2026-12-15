@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CipherSight</title>
+  <meta name="description" content="Deep learning classification of encrypted network traffic from packet size, direction and timing, without decryption.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23111827'/%3E%3Cpath d='M6 16q10-10 20 0q-10 10-20 0z' fill='none' stroke='%2322d3ee' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%2322d3ee'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="CipherSight home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16q12-12 24 0q-12 12-24 0z" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="4" fill="currentColor"/></svg>
+        CipherSight
+      </a>
+      <nav aria-label="Sections">
+        <a href="#problem">Problem</a>
+        <a href="#how">How it works</a>
+        <a href="#models">Models</a>
+        <a href="#results">Results</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#about">About</a>
+      </nav>
+      <a class="btn small" href="https://github.com/KiShOrE-2008/CipherSight">GitHub</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero ------------------------------------------------------------ -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">IT5402 Deep Learning · Cybersecurity</p>
+          <h1>Seeing through encrypted traffic <span class="accent">without decrypting it.</span></h1>
+          <p class="lead">CipherSight identifies what is running on a network, whether streaming, VoIP, chat, file transfer, email or P2P, and whether it goes through a VPN. It uses only each packet's size, direction and timing.</p>
+          <div class="cta">
+            <a class="btn primary" href="#how">How it works</a>
+            <a class="btn" href="https://github.com/KiShOrE-2008/CipherSight">View the code</a>
+          </div>
+          <ul class="facts">
+            <li><strong>0</strong> bytes of payload read</li>
+            <li><strong>30 × 3</strong> numbers per flow</li>
+            <li><strong>6</strong> categories + VPN</li>
+          </ul>
+        </div>
+        <figure class="stream-card" aria-labelledby="stream-caption">
+          <div class="stream-head">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="stream-label" class="stream-label">Streaming</span>
+            <span class="muted mono" id="stream-desc">large downstream bursts</span>
+          </div>
+          <canvas id="stream" aria-label="Animated illustration of packet sizes and directions for different traffic types"></canvas>
+          <div class="stream-axis mono"><span>↑ client → server</span><span>↓ server → client</span></div>
+          <figcaption id="stream-caption" class="muted">Illustrative packet rhythms. Bar height is packet size; spacing is the time gap.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Problem --------------------------------------------------------- -->
+    <section id="problem" class="section">
+      <div class="wrap">
+        <p class="eyebrow">The problem</p>
+        <h2>Most internet traffic is now encrypted. The old classifiers went blind.</h2>
+        <p class="section-lead">Encryption protects users, but it leaves network administrators unable to tell a video call from a torrent. Every traditional method breaks somewhere.</p>
+        <div class="cards four">
+          <article class="card">
+            <h3>Port-based</h3>
+            <p>Port 443 = web, 5060 = VoIP.</p>
+            <p class="fail">Every app now shares 443 or picks random ports.</p>
+          </article>
+          <article class="card">
+            <h3>Deep packet inspection</h3>
+            <p>Matches signatures in the payload.</p>
+            <p class="fail">The payload is encrypted. Decrypting it breaks privacy and pinned apps.</p>
+          </article>
+          <article class="card">
+            <h3>Classic ML</h3>
+            <p>Hand-made flow statistics + Naive Bayes / k-NN.</p>
+            <p class="fail">Needs expert features and generalises poorly.</p>
+          </article>
+          <article class="card highlight">
+            <h3>Deep learning</h3>
+            <p>Learns patterns straight from packet sequences.</p>
+            <p class="ok">Works on encrypted traffic, with no manual features.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Insight --------------------------------------------------------- -->
+    <section class="section alt">
+      <div class="wrap insight">
+        <div>
+          <p class="eyebrow">Key insight</p>
+          <h2>Encryption hides the <em>content</em>, not the <em>rhythm</em>.</h2>
+          <p>A video stream sends large packets in steady bursts. A voice call sends small packets at a fast, regular rate. Chat is small and irregular. These shapes survive TLS, QUIC and even a VPN tunnel, and a neural network can learn them.</p>
+        </div>
+        <div class="rhythms" id="rhythms" aria-label="Packet rhythm of three traffic types"></div>
+      </div>
+    </section>
+
+    <!-- Pipeline -------------------------------------------------------- -->
+    <section id="how" class="section">
+      <div class="wrap">
+        <p class="eyebrow">How it works</p>
+        <h2>From raw packets to a label in six steps</h2>
+        <ol class="pipeline">
+          <li><span class="step">1</span><h3>Capture</h3><p>PCAP files, or live packets from the laptop's own interface.</p></li>
+          <li><span class="step">2</span><h3>Flows</h3><p>Group packets by 5-tuple, both directions. A flow ends after 10 s idle or 15 s in total.</p></li>
+          <li><span class="step">3</span><h3>Sequence</h3><p>Keep the first 30 packets; drop DNS, mDNS and other background noise.</p></li>
+          <li><span class="step">4</span><h3>Strip identifiers</h3><p>IPs, ports and payload never reach the model, so it cannot memorise servers.</p></li>
+          <li><span class="step">5</span><h3>1D-CNN</h3><p>Shared convolutional layers with two heads: category and VPN.</p></li>
+          <li><span class="step">6</span><h3>Prediction</h3><p>Label, confidence and VPN flag, live on the dashboard.</p></li>
+        </ol>
+
+        <div class="feature-block">
+          <div>
+            <h3>Each flow becomes a 30 × 3 matrix</h3>
+            <ul class="plain">
+              <li><span class="mono tag">size</span> IP length ÷ 1500</li>
+              <li><span class="mono tag">direction</span> +1 client → server, −1 back, 0 padding</li>
+              <li><span class="mono tag">gap</span> log(1 + milliseconds since the previous packet)</li>
+            </ul>
+            <p class="muted">Shown: the start of a video stream (illustrative). One small request goes up, then full-size packets come down in quick succession.</p>
+            <h3 class="mt">No leakage</h3>
+            <p>The train/test split is by <strong>capture file</strong>, not by random flow, so the model is always tested on recording sessions it has never seen.</p>
+          </div>
+          <div class="matrix-wrap">
+            <div class="matrix" id="matrix" role="img" aria-label="Heat map of a 30 by 3 feature matrix"></div>
+            <div class="matrix-cols mono"><span>size</span><span>dir</span><span>gap</span></div>
+            <ul class="matrix-key muted">
+              <li><span style="background:var(--c-chat)"></span>dir +1 (up)</li>
+              <li><span style="background:var(--c-email)"></span>dir −1 (down)</li>
+              <li><span style="background:var(--border)"></span>padding</li>
+              <li>darker = larger value</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Models ---------------------------------------------------------- -->
+    <section id="models" class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">Models</p>
+        <h2>A small 1D-CNN, compared with three alternatives</h2>
+        <div class="models-grid">
+          <div class="arch" aria-label="1D-CNN architecture">
+            <div class="layer in"><span>Input</span><span class="mono">30 × 3</span></div>
+            <div class="layer conv"><span>Conv1D 64 · BN · ReLU · MaxPool</span><span class="mono">15 × 64</span></div>
+            <div class="layer conv"><span>Conv1D 128 · BN · ReLU · MaxPool</span><span class="mono">7 × 128</span></div>
+            <div class="layer conv"><span>Conv1D 128 · BN · ReLU</span><span class="mono">7 × 128</span></div>
+            <div class="layer"><span>Global average pool · Dropout 0.3</span><span class="mono">128</span></div>
+            <div class="layer"><span>Dense · ReLU</span><span class="mono">64</span></div>
+            <div class="heads">
+              <div class="layer out"><span>Category · softmax</span><span class="mono">6</span></div>
+              <div class="layer out"><span>VPN · sigmoid</span><span class="mono">1</span></div>
+            </div>
+            <p class="muted mono loss">loss = CrossEntropy(category) + BCE(vpn) · about 84k parameters</p>
+          </div>
+          <div class="cards two">
+            <article class="card highlight"><h3>1D-CNN <span class="badge">main</span></h3><p>Spots local patterns such as bursts and request–response pairs. Fast enough for live use on a laptop CPU.</p></article>
+            <article class="card"><h3>LSTM</h3><p>2 layers, 128 hidden units. Reads the packets in order and skips the padding.</p></article>
+            <article class="card"><h3>Transformer</h3><p>2 layers, 4 heads, d<sub>model</sub> 64. Attention links packets that are far apart.</p></article>
+            <article class="card"><h3>Random Forest</h3><p>200 trees on hand-made statistics: the classic-ML baseline to beat.</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results --------------------------------------------------------- -->
+    <section id="results" class="section">
+      <div class="wrap">
+        <p class="eyebrow">Results</p>
+        <h2>Evaluation on held-out capture files</h2>
+        <div id="results-body">
+          <div class="pending">
+            <p><strong>Training on ISCX VPN-nonVPN 2016 is in progress.</strong> This section fills in automatically when results are published.</p>
+            <div class="targets">
+              <div><span class="big">&gt; 90%</span><span class="muted">category accuracy (target)</span></div>
+              <div><span class="big">&gt; 95%</span><span class="muted">VPN detection (target)</span></div>
+              <div><span class="big">few ms</span><span class="muted">per flow on CPU (target)</span></div>
+            </div>
+            <p class="muted">Metrics: accuracy, per-class and macro F1 (primary), confusion matrix, inference time, and F1 under a packet-padding attack.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard ------------------------------------------------------- -->
+    <section id="dashboard" class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">Live dashboard</p>
+        <h2>One Rust binary: capture, classify, display</h2>
+        <div class="dash-grid">
+          <figure class="shot">
+            <img src="assets/dashboard.png" alt="CipherSight dashboard showing traffic share, a timeline of classified flows and a table of the latest flows" loading="lazy" width="1920" height="1290">
+            <figcaption class="muted">Dashboard replaying synthetic test captures.</figcaption>
+          </figure>
+          <div>
+            <ul class="checks">
+              <li><strong>Live or replay.</strong> Sniffs the laptop's own interface, or classifies an uploaded .pcap / .pcapng.</li>
+              <li><strong>Same features as training.</strong> The Rust flow code is a port of the Python pipeline, and a test fails if they differ by more than 10<sup>−4</sup>.</li>
+              <li><strong>No Python at runtime.</strong> The CNN is exported to ONNX and runs in tract, a pure-Rust engine.</li>
+              <li><strong>Private by design.</strong> It keeps only protocol, packet count and prediction. No addresses, ports or payload.</li>
+            </ul>
+            <pre class="code"><code>cd dashboard
+cargo run --release -- serve
+# open http://127.0.0.1:8080</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Use cases + ethics ---------------------------------------------- -->
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">Why it matters</p>
+        <h2>Visibility without decryption</h2>
+        <div class="cards four">
+          <article class="card"><h3>Quality of service</h3><p>Prioritise online classes and video calls over bulk downloads on campus Wi-Fi.</p></article>
+          <article class="card"><h3>Policy enforcement</h3><p>Spot VPN or torrent use that bypasses the firewall.</p></article>
+          <article class="card"><h3>Security monitoring</h3><p>Flag unusual encrypted flows, such as P2P traffic from a server.</p></article>
+          <article class="card"><h3>Bandwidth planning</h3><p>"40% of traffic is video" guides upgrades.</p></article>
+        </div>
+        <div class="ethics">
+          <h3>Ethics</h3>
+          <p>No traffic is decrypted, and no payload is read or stored. Live tests and custom captures use only our own devices and our own traffic. Any real deployment should follow the organisation's monitoring policy and tell users.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- About ----------------------------------------------------------- -->
+    <section id="about" class="section alt">
+      <div class="wrap team-grid">
+        <div>
+          <p class="eyebrow">About</p>
+          <h2>Department of IT, Chennai Institute of Technology</h2>
+          <p class="muted">Course project, IT5402 – Deep Learning</p>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <ul class="plain refs">
+            <li><a href="https://www.unb.ca/cic/datasets/vpn.html">ISCX VPN-nonVPN 2016</a>, Canadian Institute for Cybersecurity, UNB</li>
+            <li><a href="https://www.ll.mit.edu/r-d/datasets/vpnnonvpn-network-application-traffic-dataset-vnat">VNAT</a>, MIT Lincoln Laboratory</li>
+            <li>Our own captures of apps common in India</li>
+          </ul>
+          <h3>Key references</h3>
+          <ul class="plain refs">
+            <li>Draper-Gil et al., <em>Characterization of Encrypted and VPN Traffic Using Time-Related Features</em>, ICISSP 2016</li>
+            <li>Lotfollahi et al., <em>Deep Packet</em>, Soft Computing 2020</li>
+            <li>Wang et al., <em>End-to-End Encrypted Traffic Classification with 1D CNNs</em>, IEEE ISI 2017</li>
+            <li>Shapira &amp; Shavitt, <em>FlowPic</em>, IEEE INFOCOM Workshops 2019</li>
+            <li>Lin et al., <em>ET-BERT</em>, WWW 2022</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>CipherSight · encrypted traffic classification without decryption</span>
+      <a href="https://github.com/KiShOrE-2008/CipherSight">github.com/KiShOrE-2008/CipherSight</a>
+    </div>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>

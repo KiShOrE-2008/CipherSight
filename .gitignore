@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# datasets and generated arrays are large; keep them out of git
+data/raw/*
+data/custom/*
+data/processed*/
+data/synthetic/
+!data/raw/.gitkeep
+!data/custom/.gitkeep
+checkpoints/*
+!checkpoints/.gitkeep
+results/*
+!results/.gitkeep
+*.pcap
+*.pcapng
+# Rust dashboard build output
+dashboard/target/
+!dashboard/tests/fixtures/*.pcap
+!dashboard/tests/fixtures/*.pcapng
+# Per-machine Cargo settings (absolute paths); see dashboard/.cargo/config.toml.example
+dashboard/.cargo/config.toml
+# Claude Code app preview settings (personal tooling)
+.claude/launch.json

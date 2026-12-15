@@ -1,0 +1,14 @@
+{
+  "categories": [
+    "email",
+    "chat",
+    "streaming",
+    "file_transfer",
+    "voip",
+    "p2p"
+  ],
+  "seq_len": 30,
+  "source": "cnn.pt",
+  "epoch": 4,
+  "val_macro_f1": 0.9719260890489871
+}
